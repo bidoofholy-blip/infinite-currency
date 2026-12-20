@@ -13,9 +13,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Match mod.json to the latest Geode release
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $tag = (Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/geode-sdk/geode/releases/latest").tag_name
+          $ver = $tag.TrimStart('v')
+          Write-Host "Latest Geode release: $ver"
+          $json = Get-Content mod.json -Raw
+          $json = $json -replace '"geode":\s*"[^"]*"', ('"geode": "' + $ver + '"')
+          Set-Content -Path mod.json -Value $json
+
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         id: build
+        with:
+          sdk: latest
 
       - name: Upload the .geode file
         uses: actions/upload-artifact@v4
